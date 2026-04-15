@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🌊 Irland Gezeiten</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gezeiten">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ocean-deep: #0a2a4a;
+    --ocean-mid: #0d3d6e;
+    --ocean-teal: #0a4a3a;
+    --glass-bg: rgba(255,255,255,0.08);
+    --glass-border: rgba(255,255,255,0.15);
+    --glass-hover: rgba(255,255,255,0.12);
+    --high-color: #2196F3;
+    --low-color: #FF9800;
+    --rise-color: #4CAF50;
+    --fall-color: #f44336;
+    --text-primary: #e8f4f8;
+    --text-secondary: rgba(232,244,248,0.7);
+    --text-muted: rgba(232,244,248,0.45);
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, #0a2a4a 0%, #0d3d6e 40%, #0a4a3a 100%);
+    min-height: 100vh;
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    padding: 2rem 1.5rem 0;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .header-content {
+    position: relative;
+    z-index: 2;
+  }
+
+  .header-title {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #74d7ff 0%, #ffffff 50%, #a8edcb 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    margin-bottom: 0.4rem;
+  }
+
+  .header-time {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    margin-bottom: 0.3rem;
+  }
+
+  .spring-neap-badge {
+    display: inline-block;
+    padding: 0.2rem 0.9rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-top: 0.4rem;
+  }
+  .badge-spring { background: rgba(33,150,243,0.3); border: 1px solid rgba(33,150,243,0.5); color: #90caf9; }
+  .badge-neap   { background: rgba(156,39,176,0.3); border: 1px solid rgba(156,39,176,0.5); color: #ce93d8; }
+
+  /* Wave animation */
+  .wave-container {
+    position: relative;
+    height: 70px;
+    margin-top: 1.2rem;
+    overflow: hidden;
+  }
+  .wave {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    height: 70px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70'%3E%3Cpath fill='rgba(255,255,255,0.06)' d='M0,40 C180,70 360,10 540,40 C720,70 900,10 1080,40 C1260,70 1440,10 1440,40 L1440,70 L0,70 Z'/%3E%3C/svg%3E") repeat-x;
+    background-size: 720px 70px;
+    animation: waveMove 8s linear infinite;
+  }
+  .wave2 {
+    animation-duration: 12s;
+    animation-direction: reverse;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70'%3E%3Cpath fill='rgba(255,255,255,0.04)' d='M0,30 C200,60 400,5 600,30 C800,55 1000,5 1200,30 C1400,55 1440,20 1440,30 L1440,70 L0,70 Z'/%3E%3C/svg%3E");
+  }
+  @keyframes waveMove {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 1rem 3rem;
+  }
+
+  /* ── GLASS CARD ── */
+  .card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 1.2rem;
+    transition: background 0.2s;
+  }
+  .card:hover { background: var(--glass-hover); }
+
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+  }
+
+  /* ── PORT SELECTOR ── */
+  .port-select-wrapper {
+    position: relative;
+  }
+  .port-select-wrapper::after {
+    content: '▾';
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+  }
+  select#portSelect {
+    width: 100%;
+    padding: 0.85rem 2.5rem 0.85rem 1.1rem;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  select#portSelect:focus {
+    background: rgba(255,255,255,0.15);
+    border-color: rgba(116,215,255,0.5);
+  }
+  select#portSelect option { background: #0d3d6e; color: #e8f4f8; }
+
+  /* ── CURRENT STATUS ── */
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .current-height-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .height-value {
+    font-size: clamp(3rem, 8vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+
+  .height-unit {
+    font-size: 1.4rem;
+    font-weight: 400;
+    opacity: 0.6;
+    margin-left: 4px;
+  }
+
+  .direction-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-top: 0.5rem;
+  }
+  .rising  { background: rgba(76,175,80,0.25);  border: 1px solid rgba(76,175,80,0.4);  color: #81c784; }
+  .falling { background: rgba(244,67,54,0.25);  border: 1px solid rgba(244,67,54,0.4);  color: #e57373; }
+
+  .gauge-section {
+    margin-top: 0.8rem;
+  }
+  .gauge-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+    display: flex;
+    justify-content: space-between;
+  }
+  .gauge-bar-outer {
+    height: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .gauge-bar-inner {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #1976d2, #42a5f5);
+    transition: width 0.8s ease;
+  }
+
+  .next-tides-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .tide-event-box {
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .tide-event-box.high { background: rgba(33,150,243,0.15); border: 1px solid rgba(33,150,243,0.3); }
+  .tide-event-box.low  { background: rgba(255,152,0,0.15);  border: 1px solid rgba(255,152,0,0.3); }
+
+  .event-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .tide-event-box.high .event-label { color: #90caf9; }
+  .tide-event-box.low  .event-label { color: #ffcc80; }
+
+  .event-time {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .event-height {
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+  .event-countdown {
+    font-size: 0.75rem;
+    opacity: 0.55;
+    margin-top: 0.1rem;
+  }
+
+  /* ── CHART ── */
+  .chart-wrapper {
+    position: relative;
+    width: 100%;
+  }
+  canvas#tideChart {
+    width: 100%;
+    height: 220px;
+    border-radius: 10px;
+    display: block;
+  }
+
+  /* ── 7-DAY TABLE ── */
+  .schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  .schedule-table th {
+    text-align: left;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.4rem 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .schedule-table td {
+    padding: 0.55rem 0.5rem;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .schedule-table tr.today-row td { background: rgba(116,215,255,0.07); }
+  .schedule-table tr:last-child td { border-bottom: none; }
+
+  .date-cell { font-weight: 700; white-space: nowrap; color: var(--text-secondary); min-width: 90px; }
+  .date-cell .day-name { font-size: 0.75rem; color: var(--text-muted); display: block; }
+
+  .tides-cell { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  .tide-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tide-pill.high { background: rgba(33,150,243,0.2); border: 1px solid rgba(33,150,243,0.35); color: #90caf9; }
+  .tide-pill.low  { background: rgba(255,152,0,0.2);  border: 1px solid rgba(255,152,0,0.35);  color: #ffcc80; }
+  .tide-pill .pill-icon { font-size: 0.7rem; opacity: 0.8; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 540px) {
+    .status-grid { grid-template-columns: 1fr; }
+    .card { padding: 1rem 1.1rem; }
+    .schedule-table th:nth-child(3),
+    .schedule-table td:nth-child(3) { display: none; }
+  }
+
+  /* Loading overlay */
+  #loadingOverlay {
+    position: fixed; inset: 0;
+    background: linear-gradient(160deg, #0a2a4a 0%, #0d3d6e 40%, #0a4a3a 100%);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999;
+    flex-direction: column;
+    gap: 1rem;
+    transition: opacity 0.5s;
+  }
+  .loader-wave {
+    font-size: 3rem;
+    animation: bobble 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes bobble {
+    from { transform: translateY(-8px); }
+    to   { transform: translateY(8px); }
+  }
+  .loader-text { color: var(--text-secondary); font-size: 1rem; letter-spacing: 1px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div class="loader-wave">🌊</div>
+  <div class="loader-text">Berechne Gezeiten…</div>
+</div>
+
+<header>
+  <div class="header-content">
+    <div class="header-title">🌊 Irland Gezeiten</div>
+    <div class="header-time" id="headerTime">—</div>
+    <div id="springNeapBadge" class="spring-neap-badge badge-spring">Springer</div>
+  </div>
+  <div class="wave-container">
+    <div class="wave"></div>
+    <div class="wave wave2"></div>
+  </div>
+</header>
+
+<main>
+  <!-- Port selector -->
+  <div class="card">
+    <div class="card-title">Hafen auswählen</div>
+    <div class="port-select-wrapper">
+      <select id="portSelect"></select>
+    </div>
+  </div>
+
+  <!-- Current status -->
+  <div class="card">
+    <div class="card-title">Aktueller Stand</div>
+    <div class="status-grid">
+      <div class="current-height-block">
+        <div>
+          <span class="height-value" id="currentHeight">—</span>
+          <span class="height-unit">m</span>
+        </div>
+        <div id="directionBadge" class="direction-badge rising">↗ Steigend</div>
+        <div class="gauge-section">
+          <div class="gauge-label">
+            <span id="gaugeFrom">—</span>
+            <span id="gaugePct">—%</span>
+            <span id="gaugeTo">—</span>
+          </div>
+          <div class="gauge-bar-outer">
+            <div class="gauge-bar-inner" id="gaugeBar" style="width:50%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="next-tides-block">
+        <div class="tide-event-box high">
+          <div class="event-label">Nächstes Hoch</div>
+          <div class="event-time" id="nextHighTime">—</div>
+          <div class="event-height" id="nextHighHeight">— m</div>
+          <div class="event-countdown" id="nextHighCountdown"></div>
+        </div>
+        <div class="tide-event-box low">
+          <div class="event-label">Nächstes Niedrig</div>
+          <div class="event-time" id="nextLowTime">—</div>
+          <div class="event-height" id="nextLowHeight">— m</div>
+          <div class="event-countdown" id="nextLowCountdown"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 48h chart -->
+  <div class="card">
+    <div class="card-title">48-Stunden-Gezeiten</div>
+    <div class="chart-wrapper">
+      <canvas id="tideChart"></canvas>
+    </div>
+  </div>
+
+  <!-- 7-day schedule -->
+  <div class="card">
+    <div class="card-title">7-Tage-Gezeiten-Vorschau</div>
+    <table class="schedule-table">
+      <thead>
+        <tr>
+          <th>Datum</th>
+          <th>Hochwasser (blau) &amp; Niedrigwasser (amber)</th>
+        </tr>
+      </thead>
+      <tbody id="scheduleBody"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════
+   PORT DATA
+═══════════════════════════════════════════════════ */
+const PORTS = {
+  dublin:      { name: "Dublin",               Z0: 2.15, constituents: { M2:{H:1.97,g:335.4}, S2:{H:0.67,g:354.2}, N2:{H:0.40,g:318.3}, K2:{H:0.18,g:354.0}, K1:{H:0.07,g:52.2},  O1:{H:0.06,g:15.3},  M4:{H:0.11,g:257.0}, MS4:{H:0.05,g:287.0} }},
+  dunlaoghaire:{ name: "Dún Laoghaire",        Z0: 2.13, constituents: { M2:{H:1.92,g:334.2}, S2:{H:0.65,g:352.5}, N2:{H:0.39,g:317.2}, K1:{H:0.07,g:51.0},  O1:{H:0.06,g:14.0} }},
+  cobh:        { name: "Cork / Cobh",           Z0: 2.13, constituents: { M2:{H:1.76,g:11.0},  S2:{H:0.57,g:35.6},  N2:{H:0.36,g:354.0}, K2:{H:0.15,g:35.3},  K1:{H:0.08,g:41.8},  O1:{H:0.07,g:5.2} }},
+  waterford:   { name: "Waterford",             Z0: 2.18, constituents: { M2:{H:1.88,g:20.4},  S2:{H:0.62,g:47.5},  N2:{H:0.38,g:4.3},   K2:{H:0.17,g:47.6},  K1:{H:0.07,g:44.2},  O1:{H:0.06,g:9.0} }},
+  rosslare:    { name: "Rosslare",              Z0: 1.27, constituents: { M2:{H:0.97,g:357.5}, S2:{H:0.32,g:22.9},  N2:{H:0.20,g:339.5}, K1:{H:0.06,g:47.3},  O1:{H:0.05,g:10.5} }},
+  galway:      { name: "Galway",                Z0: 2.63, constituents: { M2:{H:2.31,g:320.9}, S2:{H:0.74,g:340.4}, N2:{H:0.46,g:304.5}, K2:{H:0.20,g:340.7}, K1:{H:0.10,g:31.7},  O1:{H:0.08,g:355.0} }},
+  westport:    { name: "Westport",              Z0: 2.76, constituents: { M2:{H:2.50,g:316.5}, S2:{H:0.80,g:336.0}, N2:{H:0.50,g:300.0}, K1:{H:0.11,g:28.0},  O1:{H:0.09,g:350.0} }},
+  sligo:       { name: "Sligo",                 Z0: 2.05, constituents: { M2:{H:1.44,g:318.4}, S2:{H:0.45,g:338.1}, N2:{H:0.29,g:301.0}, K1:{H:0.09,g:30.0},  O1:{H:0.07,g:352.0} }},
+  killybegs:   { name: "Killybegs",             Z0: 2.17, constituents: { M2:{H:1.65,g:302.5}, S2:{H:0.52,g:322.7}, N2:{H:0.33,g:286.0}, K1:{H:0.09,g:20.0},  O1:{H:0.07,g:345.0} }},
+  derry:       { name: "Derry (Lough Foyle)",   Z0: 1.66, constituents: { M2:{H:1.08,g:293.4}, S2:{H:0.33,g:315.0}, N2:{H:0.22,g:276.0}, K1:{H:0.08,g:12.0},  O1:{H:0.07,g:337.0} }},
+  tramore:     { name: "Tramore",               Z0: 2.10, constituents: { M2:{H:1.70,g:14.0},  S2:{H:0.55,g:38.0},  N2:{H:0.34,g:357.0}, K2:{H:0.15,g:38.0},  K1:{H:0.08,g:42.0},  O1:{H:0.06,g:6.0} }},
+  fethard:     { name: "Fethard-on-Sea",        Z0: 1.55, constituents: { M2:{H:1.22,g:2.0},   S2:{H:0.40,g:26.0},  N2:{H:0.25,g:344.0}, K1:{H:0.07,g:44.0},  O1:{H:0.06,g:7.0} }},
+};
+
+/* ═══════════════════════════════════════════════════
+   HARMONIC ENGINE
+═══════════════════════════════════════════════════ */
+const EPOCH_MS = Date.UTC(2000, 0, 1, 0, 0, 0); // Jan 1 2000 00:00 UTC
+
+const ASTRO_EPOCH = { T: 180.0, s: 211.728, h: 279.974, p: 83.297, N: 125.071 };
+const RATES = { T: 15.0, s: 0.54901653, h: 0.04106864, p: 0.00464183, N: -0.00220641 };
+
+const SPEEDS = { M2:28.9841042, S2:30.0, N2:28.4397295, K2:30.0821373, K1:15.0410686, O1:13.9430356, P1:14.9589314, Q1:13.3986609, M4:57.9682084, MS4:58.9841042 };
+
+function getAstro(hrs) {
+  return {
+    T: ASTRO_EPOCH.T + RATES.T * hrs,
+    s: ASTRO_EPOCH.s + RATES.s * hrs,
+    h: ASTRO_EPOCH.h + RATES.h * hrs,
+    p: ASTRO_EPOCH.p + RATES.p * hrs,
+    N: ASTRO_EPOCH.N + RATES.N * hrs,
+  };
+}
+
+function equilibriumV0(name, a) {
+  const {T,s,h,p,N} = a;
+  switch(name) {
+    case 'M2':  return 2*T - 2*s + 2*h + 180;
+    case 'S2':  return 2*T;
+    case 'N2':  return 2*T - 3*s + 2*h + p + 180;
+    case 'K2':  return 2*T + 2*h;
+    case 'K1':  return T + h + 90;
+    case 'O1':  return T - 2*s + h + 270;
+    case 'P1':  return T - h + 90;
+    case 'Q1':  return T - 3*s + h + p + 270;
+    case 'M4':  return 4*T - 4*s + 4*h;
+    case 'MS4': return 4*T - 2*s + 2*h;
+    default:    return 0;
+  }
+}
+
+function nodalCorrections(name, Nrad) {
+  const cosN = Math.cos(Nrad), sinN = Math.sin(Nrad);
+  switch(name) {
+    case 'M2':  return { f: 1 - 0.0373*cosN,              u: -2.14*sinN };
+    case 'S2':  return { f: 1,                             u: 0 };
+    case 'N2':  return { f: 1 - 0.0373*cosN,              u: -2.14*sinN };
+    case 'K2':  return { f: 1.024 + 0.286*cosN,           u: -17.74*sinN };
+    case 'K1':  return { f: 1.006 + 0.115*cosN,           u: -8.86*sinN };
+    case 'O1':  return { f: 1.009 + 0.187*cosN,           u: 10.80*sinN };
+    case 'P1':  return { f: 1,                             u: 0 };
+    case 'Q1':  return { f: 1.009 + 0.187*cosN,           u: 10.80*sinN };
+    case 'M4':  return { f: Math.pow(1 - 0.0373*cosN, 2), u: -4.28*sinN };
+    case 'MS4': return { f: 1 - 0.0373*cosN,              u: -2.14*sinN };
+    default:    return { f: 1, u: 0 };
+  }
+}
+
+function tideHeight(port, dateMs) {
+  const hrs = (dateMs - EPOCH_MS) / 3600000;
+  const a = getAstro(hrs);
+  const Nrad = a.N * Math.PI / 180;
+  let h = port.Z0;
+  for (const [name, {H, g}] of Object.entries(port.constituents)) {
+    const V0 = equilibriumV0(name, a);
+    const {f, u} = nodalCorrections(name, Nrad);
+    const arg = (V0 + u - g) * Math.PI / 180;
+    h += H * f * Math.cos(arg);
+  }
+  return h;
+}
+
+/* ═══════════════════════════════════════════════════
+   EXTREMA FINDER
+═══════════════════════════════════════════════════ */
+function findExtrema(port, startMs, endMs) {
+  const STEP = 10 * 60 * 1000; // 10 min
+  const extrema = [];
+  let t = startMs;
+  let h_prev = tideHeight(port, t);
+  let h_cur  = tideHeight(port, t + STEP);
+
+  while (t + STEP <= endMs) {
+    const h_next = tideHeight(port, t + 2*STEP);
+    if ((h_cur > h_prev && h_cur > h_next) || (h_cur < h_prev && h_cur < h_next)) {
+      const isMax = h_cur > h_prev;
+      // Refine with golden section search
+      const refined = goldenSection(port, t, t + 2*STEP, isMax, 20);
+      extrema.push({ t: refined.t, h: refined.h, type: isMax ? 'high' : 'low' });
+    }
+    t += STEP;
+    h_prev = h_cur;
+    h_cur  = h_next;
+  }
+  return extrema;
+}
+
+function goldenSection(port, a, b, findMax, iters) {
+  const phi = (Math.sqrt(5) - 1) / 2;
+  let lo = a, hi = b;
+  for (let i = 0; i < iters; i++) {
+    const c = hi - phi * (hi - lo);
+    const d = lo + phi * (hi - lo);
+    const hc = tideHeight(port, c);
+    const hd = tideHeight(port, d);
+    if (findMax ? hc < hd : hc > hd) lo = c;
+    else hi = d;
+  }
+  const t = (lo + hi) / 2;
+  return { t, h: tideHeight(port, t) };
+}
+
+/* ═══════════════════════════════════════════════════
+   FORMATTING HELPERS
+═══════════════════════════════════════════════════ */
+const FMT_TIME = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', hour:'2-digit', minute:'2-digit' });
+const FMT_DATE = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', weekday:'short', day:'2-digit', month:'2-digit' });
+const FMT_FULL = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', weekday:'long', day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+const FMT_DAY  = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', weekday:'short' });
+const FMT_DM   = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', day:'2-digit', month:'2-digit' });
+const FMT_CHART_AXIS = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', hour:'2-digit', minute:'2-digit', day:'2-digit' });
+
+function fmt2(n) { return n.toFixed(2); }
+
+function localMidnight(dateMs) {
+  // Returns the UTC ms for midnight Dublin time of the date containing dateMs
+  const d = new Date(dateMs);
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Dublin', year:'numeric', month:'2-digit', day:'2-digit' }).format(d).split('-');
+  // Parse local date, then get UTC timestamp of midnight
+  const iso = `${parts[0]}-${parts[1]}-${parts[2]}T00:00:00`;
+  // Find UTC offset by binary search or direct calc
+  return localMidnightUTC(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+}
+
+function localMidnightUTC(year, month, day) {
+  // Get the UTC ms for midnight Dublin on given Y/M/D
+  // Approach: use a known UTC time near midnight, check Dublin date, adjust
+  const approx = Date.UTC(year, month, day, 1, 0, 0);
+  // Check Dublin date at approx
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Dublin', year:'numeric', month:'2-digit', day:'2-digit' });
+  // Binary search
+  let lo = approx - 3*3600000, hi = approx + 3*3600000;
+  for (let i=0; i<40; i++) {
+    const mid = (lo+hi)/2;
+    const dp = fmt.format(new Date(mid)).split('-');
+    const yr=parseInt(dp[0]), mo=parseInt(dp[1])-1, dy=parseInt(dp[2]);
+    if (yr < year || (yr===year && mo < month) || (yr===year && mo===month && dy < day)) lo = mid;
+    else hi = mid;
+  }
+  return Math.round((lo+hi)/2);
+}
+
+function countdown(targetMs) {
+  const diff = targetMs - Date.now();
+  if (diff <= 0) return 'jetzt';
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  if (h > 0) return `in ${h}h ${m}min`;
+  return `in ${m}min`;
+}
+
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let currentPort = null;
+let cachedExtrema = null;
+let refreshTimer = null;
+
+/* ═══════════════════════════════════════════════════
+   SPRING / NEAP
+═══════════════════════════════════════════════════ */
+function springNeapLabel(port) {
+  const c = port.constituents;
+  const M2 = c.M2 ? c.M2.H : 0;
+  const S2 = c.S2 ? c.S2.H : 0;
+  const spring = M2 + S2;
+  const neap   = M2 - S2;
+  const cur = tideHeight(port, Date.now());
+  // Ratio: if current tidal range tendency is closer to spring or neap
+  // Simpler: use phase difference between M2 and S2
+  const hrs = (Date.now() - EPOCH_MS) / 3600000;
+  const a = getAstro(hrs);
+  const VM2 = equilibriumV0('M2', a) - (c.M2 ? c.M2.g : 0);
+  const VS2 = equilibriumV0('S2', a) - (c.S2 ? c.S2.g : 0);
+  const phase = ((VM2 - VS2) % 360 + 360) % 360;
+  // Spring when phases align (0 or 180), neap when 90 or 270
+  const d = Math.min(phase, 360-phase);
+  return d < 90 ? 'spring' : 'neap';
+}
+
+/* ═══════════════════════════════════════════════════
+   CHART
+═══════════════════════════════════════════════════ */
+function drawChart(port, extrema) {
+  const canvas = document.getElementById('tideChart');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth;
+  const H = 220;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const now = Date.now();
+  const startMs = now - 2 * 3600000;         // 2h before now
+  const endMs   = startMs + 48 * 3600000;    // 48h total
+
+  // Sample every 15 min
+  const SAMPLE = 15 * 60 * 1000;
+  const points = [];
+  for (let t = startMs; t <= endMs; t += SAMPLE) {
+    points.push({ t, h: tideHeight(port, t) });
+  }
+
+  const heights = points.map(p => p.h);
+  const minH = Math.min(...heights) - 0.15;
+  const maxH = Math.max(...heights) + 0.15;
+
+  const PAD = { top: 20, right: 14, bottom: 38, left: 42 };
+  const cw = W - PAD.left - PAD.right;
+  const ch = H - PAD.top - PAD.bottom;
+
+  function xPx(t)  { return PAD.left + (t - startMs) / (endMs - startMs) * cw; }
+  function yPx(hv) { return PAD.top + ch - (hv - minH) / (maxH - minH) * ch; }
+
+  // Background
+  ctx.fillStyle = 'rgba(5,20,40,0.7)';
+  ctx.beginPath(); ctx.roundRect(0, 0, W, H, 10); ctx.fill();
+
+  // Grid lines (Y)
+  const yTicks = 4;
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= yTicks; i++) {
+    const hv = minH + (maxH - minH) * i / yTicks;
+    const y = yPx(hv);
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + cw, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(232,244,248,0.4)';
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'right';
+    ctx.fillText(hv.toFixed(1) + ' m', PAD.left - 4, y + 4);
+  }
+
+  // X-axis ticks every 6h
+  const sixH = 6 * 3600000;
+  let tickStart = Math.ceil(startMs / sixH) * sixH;
+  ctx.fillStyle = 'rgba(232,244,248,0.4)';
+  ctx.font = '10px system-ui';
+  ctx.textAlign = 'center';
+  for (let t = tickStart; t <= endMs; t += sixH) {
+    const x = xPx(t);
+    const label = FMT_TIME.format(new Date(t));
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, PAD.top); ctx.lineTo(x, PAD.top + ch); ctx.stroke();
+    ctx.fillStyle = 'rgba(232,244,248,0.4)';
+    ctx.fillText(label, x, H - 8);
+    // Day label if at 00:00 local
+    const d = new Date(t);
+    const localHour = parseInt(new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Dublin', hour:'2-digit', hour12:false}).format(d));
+    if (localHour === 0) {
+      ctx.fillStyle = 'rgba(116,215,255,0.5)';
+      ctx.font = '9px system-ui';
+      ctx.fillText(FMT_DM.format(d), x, H - 8 + 10);
+      ctx.font = '10px system-ui';
+    }
+  }
+
+  // Fill gradient
+  const grad = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + ch);
+  grad.addColorStop(0, 'rgba(33,150,243,0.45)');
+  grad.addColorStop(1, 'rgba(33,150,243,0.03)');
+  ctx.beginPath();
+  ctx.moveTo(xPx(points[0].t), yPx(points[0].h));
+  for (let i = 1; i < points.length; i++) {
+    const x0 = xPx(points[i-1].t), y0 = yPx(points[i-1].h);
+    const x1 = xPx(points[i].t),   y1 = yPx(points[i].h);
+    const cpx = (x0 + x1) / 2;
+    ctx.bezierCurveTo(cpx, y0, cpx, y1, x1, y1);
+  }
+  ctx.lineTo(xPx(points[points.length-1].t), PAD.top + ch);
+  ctx.lineTo(xPx(points[0].t), PAD.top + ch);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Curve
+  ctx.beginPath();
+  ctx.moveTo(xPx(points[0].t), yPx(points[0].h));
+  for (let i = 1; i < points.length; i++) {
+    const x0 = xPx(points[i-1].t), y0 = yPx(points[i-1].h);
+    const x1 = xPx(points[i].t),   y1 = yPx(points[i].h);
+    const cpx = (x0 + x1) / 2;
+    ctx.bezierCurveTo(cpx, y0, cpx, y1, x1, y1);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Extrema dots + labels
+  const chartExtrema = extrema.filter(e => e.t >= startMs && e.t <= endMs);
+  for (const ex of chartExtrema) {
+    const x = xPx(ex.t), y = yPx(ex.h);
+    // Dot
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI*2);
+    ctx.fillStyle = ex.type === 'high' ? '#2196F3' : '#FF9800';
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Label
+    const labelY = ex.type === 'high' ? y - 14 : y + 20;
+    ctx.font = 'bold 10px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = ex.type === 'high' ? '#90caf9' : '#ffcc80';
+    ctx.fillText(FMT_TIME.format(new Date(ex.t)), x, labelY);
+    ctx.fillStyle = 'rgba(232,244,248,0.7)';
+    ctx.font = '9px system-ui';
+    ctx.fillText(fmt2(ex.h) + 'm', x, labelY + (ex.type==='high' ? -9 : 9) + (ex.type==='high' ? 0 : 0));
+  }
+
+  // NOW line
+  const nx = xPx(now);
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(255,80,80,0.85)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(nx, PAD.top); ctx.lineTo(nx, PAD.top + ch); ctx.stroke();
+  ctx.restore();
+  ctx.font = 'bold 10px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,120,120,0.9)';
+  ctx.fillText('Jetzt', nx, PAD.top - 6);
+}
+
+/* ═══════════════════════════════════════════════════
+   7-DAY SCHEDULE
+═══════════════════════════════════════════════════ */
+function buildSchedule(extrema) {
+  const tbody = document.getElementById('scheduleBody');
+  tbody.innerHTML = '';
+  const now = Date.now();
+  // Group by Dublin-local date
+  const groups = {};
+  const todayStr = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Dublin', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(now));
+
+  // 7 days from today
+  for (const ex of extrema) {
+    const ds = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Dublin', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(ex.t));
+    if (!groups[ds]) groups[ds] = [];
+    groups[ds].push(ex);
+  }
+
+  const days = Object.keys(groups).sort().slice(0, 7);
+  for (const ds of days) {
+    const isToday = ds === todayStr;
+    const tr = document.createElement('tr');
+    if (isToday) tr.className = 'today-row';
+
+    const dateObj = new Date(groups[ds][0].t);
+    const dayName = FMT_DAY.format(dateObj);
+    const dmy = FMT_DM.format(dateObj);
+
+    const tdDate = document.createElement('td');
+    tdDate.className = 'date-cell';
+    tdDate.innerHTML = `${dmy}<span class="day-name">${dayName}${isToday ? ' · Heute' : ''}</span>`;
+
+    const tdTides = document.createElement('td');
+    tdTides.className = 'tides-cell';
+    let tidesHtml = '';
+    for (const ex of groups[ds]) {
+      const icon = ex.type === 'high' ? '▲' : '▼';
+      tidesHtml += `<span class="tide-pill ${ex.type}"><span class="pill-icon">${icon}</span>${FMT_TIME.format(new Date(ex.t))} · ${fmt2(ex.h)}m</span>`;
+    }
+    tdTides.innerHTML = tidesHtml;
+
+    tr.appendChild(tdDate);
+    tr.appendChild(tdTides);
+    tbody.appendChild(tr);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   CURRENT STATUS UPDATE
+═══════════════════════════════════════════════════ */
+function updateStatus(port, extrema) {
+  const now = Date.now();
+  const h = tideHeight(port, now);
+  const h2 = tideHeight(port, now + 60000); // 1 min later
+  const rising = h2 > h;
+
+  document.getElementById('currentHeight').textContent = fmt2(h);
+
+  const dir = document.getElementById('directionBadge');
+  dir.className = `direction-badge ${rising ? 'rising' : 'falling'}`;
+  dir.textContent = rising ? '↗ Steigend' : '↘ Fallend';
+
+  // Find surrounding extrema
+  const prev = [...extrema].reverse().find(e => e.t <= now);
+  const next = extrema.find(e => e.t > now);
+
+  if (prev && next) {
+    const pct = (now - prev.t) / (next.t - prev.t);
+    const gaugeBar = document.getElementById('gaugeBar');
+    gaugeBar.style.width = (pct * 100).toFixed(1) + '%';
+    if (rising) {
+      gaugeBar.style.background = 'linear-gradient(90deg, #388e3c, #66bb6a)';
+    } else {
+      gaugeBar.style.background = 'linear-gradient(90deg, #c62828, #ef5350)';
+    }
+
+    document.getElementById('gaugeFrom').textContent = prev.type === 'high' ? `H ${fmt2(prev.h)}m` : `N ${fmt2(prev.h)}m`;
+    document.getElementById('gaugeTo').textContent   = next.type === 'high' ? `H ${fmt2(next.h)}m` : `N ${fmt2(next.h)}m`;
+    document.getElementById('gaugePct').textContent  = (pct * 100).toFixed(0) + '%';
+  }
+
+  // Next high and next low
+  const nextHigh = extrema.find(e => e.t > now && e.type === 'high');
+  const nextLow  = extrema.find(e => e.t > now && e.type === 'low');
+
+  if (nextHigh) {
+    document.getElementById('nextHighTime').textContent    = FMT_TIME.format(new Date(nextHigh.t));
+    document.getElementById('nextHighHeight').textContent  = fmt2(nextHigh.h) + ' m';
+    document.getElementById('nextHighCountdown').textContent = countdown(nextHigh.t);
+  }
+  if (nextLow) {
+    document.getElementById('nextLowTime').textContent    = FMT_TIME.format(new Date(nextLow.t));
+    document.getElementById('nextLowHeight').textContent  = fmt2(nextLow.h) + ' m';
+    document.getElementById('nextLowCountdown').textContent = countdown(nextLow.t);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   HEADER CLOCK
+═══════════════════════════════════════════════════ */
+function tickClock() {
+  document.getElementById('headerTime').textContent = FMT_FULL.format(new Date());
+}
+
+/* ═══════════════════════════════════════════════════
+   FULL REFRESH
+═══════════════════════════════════════════════════ */
+function fullRefresh() {
+  if (!currentPort) return;
+  const now = Date.now();
+  // Compute extrema: from 24h ago to 9 days ahead (for 7-day table)
+  const start = now - 24 * 3600000;
+  const end   = now + 9 * 24 * 3600000;
+  cachedExtrema = findExtrema(currentPort, start, end);
+
+  updateStatus(currentPort, cachedExtrema);
+  drawChart(currentPort, cachedExtrema);
+  buildSchedule(cachedExtrema);
+
+  // Spring/Neap
+  const sn = springNeapLabel(currentPort);
+  const badge = document.getElementById('springNeapBadge');
+  if (sn === 'spring') {
+    badge.className = 'spring-neap-badge badge-spring';
+    badge.textContent = 'Springzeit';
+  } else {
+    badge.className = 'spring-neap-badge badge-neap';
+    badge.textContent = 'Nippzeit';
+  }
+}
+
+function quickRefresh() {
+  if (!currentPort || !cachedExtrema) return;
+  updateStatus(currentPort, cachedExtrema);
+}
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+function init() {
+  // Build port selector
+  const sel = document.getElementById('portSelect');
+  for (const [key, port] of Object.entries(PORTS)) {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = port.name;
+    sel.appendChild(opt);
+  }
+  sel.value = 'dublin';
+
+  sel.addEventListener('change', () => {
+    currentPort = PORTS[sel.value];
+    fullRefresh();
+  });
+
+  currentPort = PORTS['dublin'];
+
+  // Start clock
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  // Initial full render
+  fullRefresh();
+
+  // Auto-refresh every 60s (quick status update), full every 5min
+  setInterval(quickRefresh, 60 * 1000);
+  setInterval(fullRefresh, 5 * 60 * 1000);
+
+  // Redraw chart on resize
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (currentPort && cachedExtrema) drawChart(currentPort, cachedExtrema);
+    }, 200);
+  });
+
+  // Hide loading overlay
+  setTimeout(() => {
+    const overlay = document.getElementById('loadingOverlay');
+    overlay.style.opacity = '0';
+    setTimeout(() => overlay.remove(), 500);
+  }, 300);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+</script>
+</body>
+</html>
