@@ -50,6 +50,14 @@
     z-index: 2;
   }
 
+  .header-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    position: relative;
+  }
+
   .header-title {
     font-size: clamp(2rem, 5vw, 3.2rem);
     font-weight: 800;
@@ -61,6 +69,23 @@
     text-shadow: none;
     margin-bottom: 0.4rem;
   }
+
+  #langBtn {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.5);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-60%);
+  }
+  #langBtn:hover { background: rgba(255,255,255,0.15); }
 
   .header-time {
     font-size: 1.1rem;
@@ -80,6 +105,28 @@
   }
   .badge-spring { background: rgba(33,150,243,0.3); border: 1px solid rgba(33,150,243,0.5); color: #90caf9; }
   .badge-neap   { background: rgba(156,39,176,0.3); border: 1px solid rgba(156,39,176,0.5); color: #ce93d8; }
+
+  .spring-neap-badge { position: relative; cursor: default; }
+  .spring-neap-badge .tip-icon {
+    display: inline-block; margin-left: 5px; font-size: 0.75rem;
+    opacity: 0.7; vertical-align: middle; cursor: pointer;
+  }
+  .spring-neap-badge .tooltip {
+    display: none; position: absolute; bottom: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%); background: rgba(10,20,40,0.97);
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 10px;
+    padding: 10px 14px; font-size: 0.78rem; line-height: 1.5;
+    color: #e0e8f0; width: 230px; text-align: left; font-weight: 400;
+    pointer-events: none; z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  .spring-neap-badge .tooltip::after {
+    content: ''; position: absolute; top: 100%; left: 50%;
+    transform: translateX(-50%); border: 6px solid transparent;
+    border-top-color: rgba(10,20,40,0.97);
+  }
+  .spring-neap-badge:hover .tooltip,
+  .spring-neap-badge .tip-icon:focus + .tooltip { display: block; }
 
   /* Wave animation */
   .wave-container {
@@ -140,8 +187,16 @@
   /* ── PORT SELECTOR ── */
   .port-select-wrapper {
     position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.7rem;
   }
-  .port-select-wrapper::after {
+  .port-select-inner {
+    position: relative;
+    flex: 1;
+  }
+  .port-select-inner::after {
     content: '▾';
     position: absolute;
     right: 1rem;
@@ -171,6 +226,20 @@
     border-color: rgba(116,215,255,0.5);
   }
   select#portSelect option { background: #0d3d6e; color: #e8f4f8; }
+
+  #locateBtn {
+    background: rgba(255,255,255,0.1);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  #locateBtn:hover { background: rgba(255,255,255,0.2); }
+  #locateBtn:disabled { opacity: 0.5; cursor: default; }
 
   /* ── CURRENT STATUS ── */
   .status-grid {
@@ -368,14 +437,21 @@
 
 <div id="loadingOverlay">
   <div class="loader-wave">🌊</div>
-  <div class="loader-text">Berechne Gezeiten…</div>
+  <div class="loader-text" id="loaderText">Lade Gezeitendaten…</div>
 </div>
 
 <header>
   <div class="header-content">
-    <div class="header-title">🌊 Irland Gezeiten</div>
+    <div class="header-top-row">
+      <div class="header-title" id="headerTitle">🌊 Irland Gezeiten</div>
+      <button id="langBtn" onclick="toggleLang()">EN</button>
+    </div>
     <div class="header-time" id="headerTime">—</div>
-    <div id="springNeapBadge" class="spring-neap-badge badge-spring">Springer</div>
+    <div id="springNeapBadge" class="spring-neap-badge badge-spring">
+      <span id="springNeapLabel">Springtide</span>
+      <span class="tip-icon">ℹ</span>
+      <div class="tooltip" id="springNeapTooltip"></div>
+    </div>
   </div>
   <div class="wave-container">
     <div class="wave"></div>
@@ -386,22 +462,25 @@
 <main>
   <!-- Port selector -->
   <div class="card">
-    <div class="card-title">Hafen auswählen</div>
+    <div class="card-title" id="cardTitlePort">Hafen wählen</div>
     <div class="port-select-wrapper">
-      <select id="portSelect"></select>
+      <div class="port-select-inner">
+        <select id="portSelect"></select>
+      </div>
+      <button id="locateBtn" onclick="locateUser()">Nächster Hafen</button>
     </div>
   </div>
 
   <!-- Current status -->
   <div class="card">
-    <div class="card-title">Aktueller Stand</div>
+    <div class="card-title" id="cardTitleStatus">Aktueller Wasserstand</div>
     <div class="status-grid">
       <div class="current-height-block">
         <div>
           <span class="height-value" id="currentHeight">—</span>
-          <span class="height-unit">m</span>
+          <span class="height-unit" id="heightUnit">m</span>
         </div>
-        <div id="directionBadge" class="direction-badge rising">↗ Steigend</div>
+        <div id="directionBadge" class="direction-badge rising">↗ steigend</div>
         <div class="gauge-section">
           <div class="gauge-label">
             <span id="gaugeFrom">—</span>
@@ -415,13 +494,13 @@
       </div>
       <div class="next-tides-block">
         <div class="tide-event-box high">
-          <div class="event-label">Nächstes Hoch</div>
+          <div class="event-label" id="labelNextHigh">Nächstes Hochwasser</div>
           <div class="event-time" id="nextHighTime">—</div>
           <div class="event-height" id="nextHighHeight">— m</div>
           <div class="event-countdown" id="nextHighCountdown"></div>
         </div>
         <div class="tide-event-box low">
-          <div class="event-label">Nächstes Niedrig</div>
+          <div class="event-label" id="labelNextLow">Nächstes Niedrigwasser</div>
           <div class="event-time" id="nextLowTime">—</div>
           <div class="event-height" id="nextLowHeight">— m</div>
           <div class="event-countdown" id="nextLowCountdown"></div>
@@ -432,7 +511,7 @@
 
   <!-- 48h chart -->
   <div class="card">
-    <div class="card-title">48-Stunden-Gezeiten</div>
+    <div class="card-title" id="cardTitleChart">Gezeitenverlauf – nächste 48 Stunden</div>
     <div class="chart-wrapper">
       <canvas id="tideChart"></canvas>
     </div>
@@ -440,12 +519,12 @@
 
   <!-- 7-day schedule -->
   <div class="card">
-    <div class="card-title">7-Tage-Gezeiten-Vorschau</div>
+    <div class="card-title" id="cardTitleSchedule">Tidezeiten – 7 Tage</div>
     <table class="schedule-table">
       <thead>
         <tr>
-          <th>Datum</th>
-          <th>Hochwasser (blau) &amp; Niedrigwasser (amber)</th>
+          <th id="thDate">Datum</th>
+          <th id="thTides">HW (blau) &amp; NW (amber)</th>
         </tr>
       </thead>
       <tbody id="scheduleBody"></tbody>
@@ -457,21 +536,116 @@
 'use strict';
 
 /* ═══════════════════════════════════════════════════
-   PORT DATA
+   TRANSLATIONS
+═══════════════════════════════════════════════════ */
+const T = {
+  de: {
+    appTitle: "Irland Gezeiten",
+    selectPort: "Hafen wählen",
+    currentLevel: "Aktueller Wasserstand",
+    rising: "steigend",
+    falling: "fallend",
+    nextHighTide: "Nächstes Hochwasser",
+    nextLowTide: "Nächstes Niedrigwasser",
+    in: "in",
+    springTide: "Springtide",
+    neapTide: "Nipptide",
+    springTip: "🌕 Springtide: Sonne, Mond und Erde stehen in einer Linie (Voll- oder Neumond). Die Gezeitenkräfte addieren sich → besonders großer Tidenhub, sehr hohes Hochwasser, sehr tiefes Niedrigwasser.",
+    neapTip: "🌓 Nipptide: Sonne und Mond stehen im rechten Winkel (Halbmond). Die Gezeitenkräfte heben sich teilweise auf → kleiner Tidenhub, moderates Hochwasser und Niedrigwasser.",
+    tideChart: "Gezeitenverlauf – nächste 48 Stunden",
+    tideTimes: "Tidezeiten – 7 Tage",
+    high: "HW",
+    low: "NW",
+    now: "Jetzt",
+    locating: "Standort wird bestimmt…",
+    locationBtn: "Nächster Hafen",
+    locationError: "Standort nicht verfügbar",
+    days: ["So","Mo","Di","Mi","Do","Fr","Sa"],
+    aboveCD: "ü. KN",
+    meters: "m",
+    loading: "Lade Gezeitendaten…",
+    noLocation: "Standort nicht verfügbar. Bitte Hafen manuell wählen.",
+    tableDate: "Datum",
+    tableTides: "HW (blau) & NW (amber)",
+    today: "Heute",
+  },
+  en: {
+    appTitle: "Ireland Tides",
+    selectPort: "Select port",
+    currentLevel: "Current Water Level",
+    rising: "rising",
+    falling: "falling",
+    nextHighTide: "Next High Tide",
+    nextLowTide: "Next Low Tide",
+    in: "in",
+    springTide: "Spring Tide",
+    neapTide: "Neap Tide",
+    springTip: "🌕 Spring Tide: The sun, moon and earth align (full or new moon). Tidal forces combine → especially large tidal range, very high high-tides and very low low-tides.",
+    neapTip: "🌓 Neap Tide: The sun and moon are at right angles (half moon). Tidal forces partially cancel out → smaller tidal range, moderate high and low tides.",
+    tideChart: "Tide Chart – next 48 hours",
+    tideTimes: "Tide Times – 7 days",
+    high: "HW",
+    low: "LW",
+    now: "Now",
+    locating: "Locating…",
+    locationBtn: "Nearest Port",
+    locationError: "Location unavailable",
+    days: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+    aboveCD: "m CD",
+    meters: "m",
+    loading: "Loading tide data…",
+    noLocation: "Location unavailable. Please select a port manually.",
+    tableDate: "Date",
+    tableTides: "HW (blue) & LW (amber)",
+    today: "Today",
+  }
+};
+let lang = 'de';
+
+function applyTranslations() {
+  const t = T[lang];
+  document.getElementById('headerTitle').textContent = '🌊 ' + t.appTitle;
+  document.getElementById('loaderText').textContent = t.loading;
+  document.getElementById('cardTitlePort').textContent = t.selectPort;
+  document.getElementById('locateBtn').textContent = t.locationBtn;
+  document.getElementById('cardTitleStatus').textContent = t.currentLevel;
+  document.getElementById('labelNextHigh').textContent = t.nextHighTide;
+  document.getElementById('labelNextLow').textContent = t.nextLowTide;
+  document.getElementById('cardTitleChart').textContent = t.tideChart;
+  document.getElementById('cardTitleSchedule').textContent = t.tideTimes;
+  document.getElementById('thDate').textContent = t.tableDate;
+  document.getElementById('thTides').textContent = t.tableTides;
+  // Update direction badge text if already rendered
+  const dir = document.getElementById('directionBadge');
+  if (dir) {
+    const isRising = dir.classList.contains('rising');
+    dir.textContent = isRising ? ('↗ ' + t.rising) : ('↘ ' + t.falling);
+  }
+}
+
+function toggleLang() {
+  lang = lang === 'de' ? 'en' : 'de';
+  document.getElementById('langBtn').textContent = lang === 'de' ? 'EN' : 'DE';
+  applyTranslations();
+  fullRefresh();
+}
+
+/* ═══════════════════════════════════════════════════
+   PORT DATA  (sorted alphabetically by display name)
 ═══════════════════════════════════════════════════ */
 const PORTS = {
-  dublin:      { name: "Dublin",               Z0: 2.15, constituents: { M2:{H:1.97,g:335.4}, S2:{H:0.67,g:354.2}, N2:{H:0.40,g:318.3}, K2:{H:0.18,g:354.0}, K1:{H:0.07,g:52.2},  O1:{H:0.06,g:15.3},  M4:{H:0.11,g:257.0}, MS4:{H:0.05,g:287.0} }},
-  dunlaoghaire:{ name: "Dún Laoghaire",        Z0: 2.13, constituents: { M2:{H:1.92,g:334.2}, S2:{H:0.65,g:352.5}, N2:{H:0.39,g:317.2}, K1:{H:0.07,g:51.0},  O1:{H:0.06,g:14.0} }},
-  cobh:        { name: "Cork / Cobh",           Z0: 2.13, constituents: { M2:{H:1.76,g:11.0},  S2:{H:0.57,g:35.6},  N2:{H:0.36,g:354.0}, K2:{H:0.15,g:35.3},  K1:{H:0.08,g:41.8},  O1:{H:0.07,g:5.2} }},
-  waterford:   { name: "Waterford",             Z0: 2.18, constituents: { M2:{H:1.88,g:20.4},  S2:{H:0.62,g:47.5},  N2:{H:0.38,g:4.3},   K2:{H:0.17,g:47.6},  K1:{H:0.07,g:44.2},  O1:{H:0.06,g:9.0} }},
-  rosslare:    { name: "Rosslare",              Z0: 1.27, constituents: { M2:{H:0.97,g:357.5}, S2:{H:0.32,g:22.9},  N2:{H:0.20,g:339.5}, K1:{H:0.06,g:47.3},  O1:{H:0.05,g:10.5} }},
-  galway:      { name: "Galway",                Z0: 2.63, constituents: { M2:{H:2.31,g:320.9}, S2:{H:0.74,g:340.4}, N2:{H:0.46,g:304.5}, K2:{H:0.20,g:340.7}, K1:{H:0.10,g:31.7},  O1:{H:0.08,g:355.0} }},
-  westport:    { name: "Westport",              Z0: 2.76, constituents: { M2:{H:2.50,g:316.5}, S2:{H:0.80,g:336.0}, N2:{H:0.50,g:300.0}, K1:{H:0.11,g:28.0},  O1:{H:0.09,g:350.0} }},
-  sligo:       { name: "Sligo",                 Z0: 2.05, constituents: { M2:{H:1.44,g:318.4}, S2:{H:0.45,g:338.1}, N2:{H:0.29,g:301.0}, K1:{H:0.09,g:30.0},  O1:{H:0.07,g:352.0} }},
-  killybegs:   { name: "Killybegs",             Z0: 2.17, constituents: { M2:{H:1.65,g:302.5}, S2:{H:0.52,g:322.7}, N2:{H:0.33,g:286.0}, K1:{H:0.09,g:20.0},  O1:{H:0.07,g:345.0} }},
-  derry:       { name: "Derry (Lough Foyle)",   Z0: 1.66, constituents: { M2:{H:1.08,g:293.4}, S2:{H:0.33,g:315.0}, N2:{H:0.22,g:276.0}, K1:{H:0.08,g:12.0},  O1:{H:0.07,g:337.0} }},
-  tramore:     { name: "Tramore",               Z0: 2.10, constituents: { M2:{H:1.70,g:14.0},  S2:{H:0.55,g:38.0},  N2:{H:0.34,g:357.0}, K2:{H:0.15,g:38.0},  K1:{H:0.08,g:42.0},  O1:{H:0.06,g:6.0} }},
-  fethard:     { name: "Fethard-on-Sea",        Z0: 1.55, constituents: { M2:{H:1.22,g:2.0},   S2:{H:0.40,g:26.0},  N2:{H:0.25,g:344.0}, K1:{H:0.07,g:44.0},  O1:{H:0.06,g:7.0} }},
+  cobh:        { name: "Cork / Cobh",           lat: 51.85, lon: -8.30, Z0: 2.13, constituents: { M2:{H:1.76,g:11.0},  S2:{H:0.57,g:35.6},  N2:{H:0.36,g:354.0}, K2:{H:0.15,g:35.3},  K1:{H:0.08,g:41.8},  O1:{H:0.07,g:5.2} }},
+  derry:       { name: "Derry (Lough Foyle)",   lat: 55.00, lon: -7.32, Z0: 1.66, constituents: { M2:{H:1.08,g:293.4}, S2:{H:0.33,g:315.0}, N2:{H:0.22,g:276.0}, K1:{H:0.08,g:12.0},  O1:{H:0.07,g:337.0} }},
+  dublin:      { name: "Dublin",                lat: 53.35, lon: -6.23, Z0: 2.15, constituents: { M2:{H:1.97,g:335.4}, S2:{H:0.67,g:354.2}, N2:{H:0.40,g:318.3}, K2:{H:0.18,g:354.0}, K1:{H:0.07,g:52.2},  O1:{H:0.06,g:15.3},  M4:{H:0.11,g:257.0}, MS4:{H:0.05,g:287.0} }},
+  dunlaoghaire:{ name: "Dún Laoghaire",         lat: 53.30, lon: -6.13, Z0: 2.13, constituents: { M2:{H:1.92,g:334.2}, S2:{H:0.65,g:352.5}, N2:{H:0.39,g:317.2}, K1:{H:0.07,g:51.0},  O1:{H:0.06,g:14.0} }},
+  fethard:     { name: "Fethard-on-Sea",        lat: 52.18, lon: -6.83, Z0: 1.55, constituents: { M2:{H:1.22,g:2.0},   S2:{H:0.40,g:26.0},  N2:{H:0.25,g:344.0}, K1:{H:0.07,g:44.0},  O1:{H:0.06,g:7.0} }},
+  galway:      { name: "Galway",                lat: 53.27, lon: -9.05, Z0: 2.63, constituents: { M2:{H:2.31,g:320.9}, S2:{H:0.74,g:340.4}, N2:{H:0.46,g:304.5}, K2:{H:0.20,g:340.7}, K1:{H:0.10,g:31.7},  O1:{H:0.08,g:355.0} }},
+  killybegs:   { name: "Killybegs",             lat: 54.63, lon: -8.44, Z0: 2.17, constituents: { M2:{H:1.65,g:302.5}, S2:{H:0.52,g:322.7}, N2:{H:0.33,g:286.0}, K1:{H:0.09,g:20.0},  O1:{H:0.07,g:345.0} }},
+  rosslare:    { name: "Rosslare",              lat: 52.25, lon: -6.38, Z0: 1.27, constituents: { M2:{H:0.97,g:357.5}, S2:{H:0.32,g:22.9},  N2:{H:0.20,g:339.5}, K1:{H:0.06,g:47.3},  O1:{H:0.05,g:10.5} }},
+  sligo:       { name: "Sligo",                 lat: 54.27, lon: -8.47, Z0: 2.05, constituents: { M2:{H:1.44,g:318.4}, S2:{H:0.45,g:338.1}, N2:{H:0.29,g:301.0}, K1:{H:0.09,g:30.0},  O1:{H:0.07,g:352.0} }},
+  tramore:     { name: "Tramore",               lat: 52.16, lon: -7.15, Z0: 2.10, constituents: { M2:{H:1.70,g:14.0},  S2:{H:0.55,g:38.0},  N2:{H:0.34,g:357.0}, K2:{H:0.15,g:38.0},  K1:{H:0.08,g:42.0},  O1:{H:0.06,g:6.0} }},
+  waterford:   { name: "Waterford",             lat: 52.26, lon: -7.11, Z0: 2.18, constituents: { M2:{H:1.88,g:20.4},  S2:{H:0.62,g:47.5},  N2:{H:0.38,g:4.3},   K2:{H:0.17,g:47.6},  K1:{H:0.07,g:44.2},  O1:{H:0.06,g:9.0} }},
+  westport:    { name: "Westport",              lat: 53.80, lon: -9.52, Z0: 2.76, constituents: { M2:{H:2.50,g:316.5}, S2:{H:0.80,g:336.0}, N2:{H:0.50,g:300.0}, K1:{H:0.11,g:28.0},  O1:{H:0.09,g:350.0} }},
 };
 
 /* ═══════════════════════════════════════════════════
@@ -588,6 +762,7 @@ function goldenSection(port, a, b, findMax, iters) {
 const FMT_TIME = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', hour:'2-digit', minute:'2-digit' });
 const FMT_DATE = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', weekday:'short', day:'2-digit', month:'2-digit' });
 const FMT_FULL = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', weekday:'long', day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+const FMT_FULL_EN = new Intl.DateTimeFormat('en-GB', { timeZone:'Europe/Dublin', weekday:'long', day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
 const FMT_DAY  = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', weekday:'short' });
 const FMT_DM   = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', day:'2-digit', month:'2-digit' });
 const FMT_CHART_AXIS = new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Dublin', hour:'2-digit', minute:'2-digit', day:'2-digit' });
@@ -624,11 +799,12 @@ function localMidnightUTC(year, month, day) {
 
 function countdown(targetMs) {
   const diff = targetMs - Date.now();
-  if (diff <= 0) return 'jetzt';
+  const t = T[lang];
+  if (diff <= 0) return t.now.toLowerCase();
   const h = Math.floor(diff / 3600000);
   const m = Math.floor((diff % 3600000) / 60000);
-  if (h > 0) return `in ${h}h ${m}min`;
-  return `in ${m}min`;
+  if (h > 0) return `${t.in} ${h}h ${m}min`;
+  return `${t.in} ${m}min`;
 }
 
 /* ═══════════════════════════════════════════════════
@@ -803,7 +979,7 @@ function drawChart(port, extrema) {
   ctx.font = 'bold 10px system-ui';
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,120,120,0.9)';
-  ctx.fillText('Jetzt', nx, PAD.top - 6);
+  ctx.fillText(T[lang].now, nx, PAD.top - 6);
 }
 
 /* ═══════════════════════════════════════════════════
@@ -813,6 +989,7 @@ function buildSchedule(extrema) {
   const tbody = document.getElementById('scheduleBody');
   tbody.innerHTML = '';
   const now = Date.now();
+  const t = T[lang];
   // Group by Dublin-local date
   const groups = {};
   const todayStr = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Dublin', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(now));
@@ -831,19 +1008,22 @@ function buildSchedule(extrema) {
     if (isToday) tr.className = 'today-row';
 
     const dateObj = new Date(groups[ds][0].t);
-    const dayName = FMT_DAY.format(dateObj);
+    // Use translated day name
+    const jsDay = new Date(new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Dublin', year:'numeric', month:'2-digit', day:'2-digit'}).format(dateObj) + 'T12:00:00').getDay();
+    const dayName = t.days[jsDay];
     const dmy = FMT_DM.format(dateObj);
 
     const tdDate = document.createElement('td');
     tdDate.className = 'date-cell';
-    tdDate.innerHTML = `${dmy}<span class="day-name">${dayName}${isToday ? ' · Heute' : ''}</span>`;
+    tdDate.innerHTML = `${dmy}<span class="day-name">${dayName}${isToday ? ' · ' + t.today : ''}</span>`;
 
     const tdTides = document.createElement('td');
     tdTides.className = 'tides-cell';
     let tidesHtml = '';
     for (const ex of groups[ds]) {
       const icon = ex.type === 'high' ? '▲' : '▼';
-      tidesHtml += `<span class="tide-pill ${ex.type}"><span class="pill-icon">${icon}</span>${FMT_TIME.format(new Date(ex.t))} · ${fmt2(ex.h)}m</span>`;
+      const typeLabel = ex.type === 'high' ? t.high : t.low;
+      tidesHtml += `<span class="tide-pill ${ex.type}"><span class="pill-icon">${icon}</span>${typeLabel} ${FMT_TIME.format(new Date(ex.t))} · ${fmt2(ex.h)}m</span>`;
     }
     tdTides.innerHTML = tidesHtml;
 
@@ -861,12 +1041,13 @@ function updateStatus(port, extrema) {
   const h = tideHeight(port, now);
   const h2 = tideHeight(port, now + 60000); // 1 min later
   const rising = h2 > h;
+  const t = T[lang];
 
   document.getElementById('currentHeight').textContent = fmt2(h);
 
   const dir = document.getElementById('directionBadge');
   dir.className = `direction-badge ${rising ? 'rising' : 'falling'}`;
-  dir.textContent = rising ? '↗ Steigend' : '↘ Fallend';
+  dir.textContent = rising ? ('↗ ' + t.rising) : ('↘ ' + t.falling);
 
   // Find surrounding extrema
   const prev = [...extrema].reverse().find(e => e.t <= now);
@@ -882,8 +1063,10 @@ function updateStatus(port, extrema) {
       gaugeBar.style.background = 'linear-gradient(90deg, #c62828, #ef5350)';
     }
 
-    document.getElementById('gaugeFrom').textContent = prev.type === 'high' ? `H ${fmt2(prev.h)}m` : `N ${fmt2(prev.h)}m`;
-    document.getElementById('gaugeTo').textContent   = next.type === 'high' ? `H ${fmt2(next.h)}m` : `N ${fmt2(next.h)}m`;
+    const prevLabel = prev.type === 'high' ? t.high : t.low;
+    const nextLabel = next.type === 'high' ? t.high : t.low;
+    document.getElementById('gaugeFrom').textContent = `${prevLabel} ${fmt2(prev.h)}m`;
+    document.getElementById('gaugeTo').textContent   = `${nextLabel} ${fmt2(next.h)}m`;
     document.getElementById('gaugePct').textContent  = (pct * 100).toFixed(0) + '%';
   }
 
@@ -907,7 +1090,8 @@ function updateStatus(port, extrema) {
    HEADER CLOCK
 ═══════════════════════════════════════════════════ */
 function tickClock() {
-  document.getElementById('headerTime').textContent = FMT_FULL.format(new Date());
+  const fmt = lang === 'de' ? FMT_FULL : FMT_FULL_EN;
+  document.getElementById('headerTime').textContent = fmt.format(new Date());
 }
 
 /* ═══════════════════════════════════════════════════
@@ -928,12 +1112,15 @@ function fullRefresh() {
   // Spring/Neap
   const sn = springNeapLabel(currentPort);
   const badge = document.getElementById('springNeapBadge');
+  const t = T[lang];
   if (sn === 'spring') {
     badge.className = 'spring-neap-badge badge-spring';
-    badge.textContent = 'Springzeit';
+    document.getElementById('springNeapLabel').textContent = t.springTide;
+    document.getElementById('springNeapTooltip').textContent = t.springTip;
   } else {
     badge.className = 'spring-neap-badge badge-neap';
-    badge.textContent = 'Nippzeit';
+    document.getElementById('springNeapLabel').textContent = t.neapTide;
+    document.getElementById('springNeapTooltip').textContent = t.neapTip;
   }
 }
 
@@ -943,10 +1130,54 @@ function quickRefresh() {
 }
 
 /* ═══════════════════════════════════════════════════
+   GEOLOCATION
+═══════════════════════════════════════════════════ */
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2-lat1) * Math.PI/180;
+  const dLon = (lon2-lon1) * Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function findNearestPort(lat, lon) {
+  let nearest = null, minDist = Infinity;
+  for (const [key, port] of Object.entries(PORTS)) {
+    const d = haversine(lat, lon, port.lat, port.lon);
+    if (d < minDist) { minDist = d; nearest = key; }
+  }
+  return nearest;
+}
+
+function locateUser() {
+  const btn = document.getElementById('locateBtn');
+  btn.textContent = T[lang].locating;
+  btn.disabled = true;
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const key = findNearestPort(pos.coords.latitude, pos.coords.longitude);
+      document.getElementById('portSelect').value = key;
+      currentPort = PORTS[key];
+      fullRefresh();
+      btn.textContent = T[lang].locationBtn;
+      btn.disabled = false;
+    },
+    () => {
+      btn.textContent = T[lang].locationError;
+      btn.disabled = false;
+      setTimeout(() => { btn.textContent = T[lang].locationBtn; }, 2000);
+    }
+  );
+}
+
+/* ═══════════════════════════════════════════════════
    INIT
 ═══════════════════════════════════════════════════ */
 function init() {
-  // Build port selector
+  // Apply initial translations
+  applyTranslations();
+
+  // Build port selector (ports already in PORTS object in alphabetical order)
   const sel = document.getElementById('portSelect');
   for (const [key, port] of Object.entries(PORTS)) {
     const opt = document.createElement('option');
@@ -989,6 +1220,19 @@ function init() {
     overlay.style.opacity = '0';
     setTimeout(() => overlay.remove(), 500);
   }, 300);
+
+  // Auto-geolocate silently on first load
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const key = findNearestPort(pos.coords.latitude, pos.coords.longitude);
+        document.getElementById('portSelect').value = key;
+        currentPort = PORTS[key];
+        fullRefresh();
+      },
+      () => { /* silently ignore — keep default port */ }
+    );
+  }
 }
 
 document.addEventListener('DOMContentLoaded', init);
